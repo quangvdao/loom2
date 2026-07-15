@@ -29,17 +29,17 @@ inductive LogicOp where
 def _root_.Lean.Name.toLogicOp? : Name → Option LogicOp
   | ``meet => some .And
   | ``himp => some .Imp
-  | ``CompleteLattice.pure => some .Pure
+  | ``CompleteLattice.ofProp => some .Pure
   | _ => none
 
 meta def LogicOp.mkLatticeExpr (as : Array Expr) (resultType? : Option Expr := none) : LogicOp → MetaM Expr
   | .And => mkAppM ``meet as
   | .Imp => mkAppM ``himp as
-  | .Pure => mkAppOptM ``CompleteLattice.pure #[resultType?, none, some as[0]!]
+  | .Pure => mkAppOptM ``CompleteLattice.ofProp #[resultType?, none, some as[0]!]
 
 /-- Map a logic operator to its corresponding `*_fun_apply` lemma. -/
 meta def LogicOp.toApplyLemma : LogicOp → Name
-  | .And => ``meet_fun_apply
+  | .And => ``meet_apply
   | .Imp => ``himp_fun_apply
   | .Pure => ``pure_fun_apply
 
@@ -72,7 +72,7 @@ private meta def liftEqByArgs (eqPrf : Expr) (args : List Expr) : MetaM Expr := 
 Apply a function-extensional lemma (`*_fun_apply`) repeatedly over all excess
 arguments, producing an equality at the fully applied level.
 
-Example (`lop = .And`, `stepThm = ``meet_fun_apply`, `as = #[a, b]`,
+Example (`lop = .And`, `stepThm = ``meet_apply`, `as = #[a, b]`,
 `ss = [s₁, s₂]`): the resulting proof has type
 `((a ⊓ b) s₁ s₂) = (a s₁ s₂ ⊓ b s₁ s₂)`.
 -/
@@ -264,7 +264,7 @@ meta def testLogicBackwardRuleRel
   withLocalDeclD `p (mkSort 0) fun p => do
     withLocalDeclD `s nat fun s => do
       let rule ← SymM.run do LogicOp.mkBackwardRule .Pure #[p] #[s] (some l)
-      let pureP ← mkAppOptM ``CompleteLattice.pure #[some l, none, some p]
+      let pureP ← mkAppOptM ``CompleteLattice.ofProp #[some l, none, some p]
       let target ← mkAppM ``PartialOrder.rel #[mkConst ``True, mkApp pureP s]
       let goalExpr ← mkFreshExprSyntheticOpaqueMVar target
       let .mvar goal := goalExpr | throwError "expected mvar"
